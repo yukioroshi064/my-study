@@ -1,0 +1,1288 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <title>おろしトップページ</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: #222;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      background-color: #ffffff;
+      /* 白 + ちょっと濃いめの薄青格子模様 */
+      background-image:
+        linear-gradient(to right, rgba(130, 180, 210, 0.7) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(130, 180, 210, 0.7) 1px, transparent 1px);
+      background-size: 40px 40px;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 960px;
+      margin: 16px;
+      padding: 16px 20px 24px;
+      border-radius: 16px;
+      background-color: rgba(255, 255, 255, 0.9);
+      /* 影を少し濃くしてメリハリを付ける */
+      box-shadow: 0 14px 40px rgba(0,0,0,0.16);
+      backdrop-filter: blur(4px);
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 1.4rem;
+    }
+
+    nav {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .nav-button {
+      border: none;
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-size: 0.9rem;
+      cursor: pointer;
+      background-color: #e0f0ff;
+      color: #0050a8;
+      transition: background-color 0.15s, transform 0.05s;
+    }
+
+    .nav-button.active {
+      background-color: #0050a8;
+      color: #ffffff;
+    }
+
+    .nav-button:active {
+      transform: translateY(1px);
+    }
+
+    main {
+      margin-top: 4px;
+    }
+
+    section {
+      display: none;
+      animation: fadeIn 0.2s ease-out;
+    }
+
+    section.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ホーム上部：3カラム
+       [時計＆日付] [今日の色] [今日のタスク] */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+      align-items: stretch;
+    }
+
+    @media (max-width: 900px) {
+      .grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 600px) {
+      .grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    .card {
+      background-color: #ffffff;
+      border-radius: 12px;
+      padding: 12px 14px 14px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.06);
+    }
+
+    .card h2 {
+      margin: 0 0 6px;
+      font-size: 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .card h2 span.sub {
+      font-size: 0.8rem;
+      font-weight: normal;
+      color: #666;
+    }
+
+    .date-block {
+      font-size: 0.95rem;
+      margin-bottom: 2px;
+    }
+
+    .weekday {
+      font-size: 0.85rem;
+      color: #666;
+    }
+
+    .clock-wrapper {
+      display: flex;
+      flex-direction: column;  /* アナログ時計の下にデジタル時計 */
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    #analogClock {
+      border-radius: 50%;
+      background-color: #f6fbff;
+      border: 2px solid #c5def5;
+      flex-shrink: 0;
+    }
+
+    .digital-time {
+      font-size: 1.5rem;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      white-space: nowrap;
+    }
+
+    .today-colors {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      margin-top: 4px;
+    }
+
+    .today-color-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .color-swatch {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      border: 1px solid rgba(0,0,0,0.1);
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,0.4);
+      flex-shrink: 0;
+    }
+
+    .color-code {
+      font-family: "SF Mono", Menlo, Consolas, monospace;
+      font-size: 0.9rem;
+    }
+
+    ul {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+
+    .task-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 0;
+      font-size: 0.9rem;
+    }
+
+    .task-item span.text {
+      flex: 1;
+      word-break: break-all;
+    }
+
+    .task-item.completed span.text {
+      text-decoration: line-through;
+      color: #999;
+    }
+
+    .empty-message {
+      font-size: 0.85rem;
+      color: #777;
+    }
+
+    .task-form {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .task-form input[type="text"] {
+      flex: 1 1 200px;
+    }
+
+    input[type="text"],
+    input[type="date"],
+    textarea {
+      border-radius: 8px;
+      border: 1px solid #c7d7ea;
+      padding: 6px 8px;
+      font-size: 0.9rem;
+      font-family: inherit;
+      background-color: rgba(255,255,255,0.9);
+    }
+
+    input[type="text"]:focus,
+    input[type="date"]:focus,
+    textarea:focus {
+      outline: none;
+      border-color: #0050a8;
+      box-shadow: 0 0 0 1px rgba(0,80,168,0.15);
+    }
+
+    .btn-primary,
+    .btn-secondary,
+    .btn-danger {
+      border-radius: 999px;
+      border: none;
+      padding: 6px 14px;
+      font-size: 0.9rem;
+      cursor: pointer;
+      background-color: #0050a8;
+      color: #fff;
+      transition: background-color 0.15s, transform 0.05s;
+      white-space: nowrap;
+    }
+
+    .btn-secondary {
+      background-color: #e0f0ff;
+      color: #0050a8;
+    }
+
+    .btn-danger {
+      background-color: #d9534f;
+    }
+
+    .btn-primary:active,
+    .btn-secondary:active,
+    .btn-danger:active {
+      transform: translateY(1px);
+    }
+
+    .task-list-full {
+      max-height: 260px;
+      overflow-y: auto;
+      padding-right: 4px;
+      margin-top: 4px;
+    }
+
+    .task-meta {
+      font-size: 0.7rem;
+      color: #777;
+      margin-left: 4px;
+      white-space: nowrap;
+    }
+
+    .task-delete-btn {
+      border: none;
+      background: none;
+      color: #d9534f;
+      cursor: pointer;
+      padding: 2px 4px;
+      font-size: 0.8rem;
+    }
+
+    .message {
+      font-size: 0.8rem;
+      color: #d9534f;
+      min-height: 1em;
+      margin-top: 2px;
+    }
+
+    .memo-area {
+      width: 100%;
+      min-height: 160px;
+      resize: vertical;
+    }
+
+    .memo-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 6px;
+      font-size: 0.8rem;
+      color: #666;
+    }
+
+    .memo-status {
+      min-height: 1.2em;
+    }
+
+    .hint {
+      font-size: 0.78rem;
+      color: #777;
+      margin-top: 3px;
+    }
+
+    /* お役立ちリンク集 */
+    .link-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      justify-content: space-between;
+      margin-top: 4px;
+    }
+
+    .link-item {
+      flex: 1 1 80px;
+      max-width: 120px;
+      text-align: center;
+      text-decoration: none;
+      color: inherit;
+      background-color: #f4f8ff;
+      border-radius: 12px;
+      padding: 8px 4px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.06);
+      transition: transform 0.08s ease-out, box-shadow 0.08s ease-out, background-color 0.12s ease-out;
+    }
+
+    .link-item:hover {
+      background-color: #e0f0ff;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+      transform: translateY(-1px);
+    }
+
+    .link-emoji {
+      font-size: 1.7rem;
+      line-height: 1.1;
+    }
+
+    .link-label {
+      margin-top: 4px;
+      font-size: 0.8rem;
+      word-break: keep-all;
+    }
+
+    @media (max-width: 540px) {
+      .link-item {
+        flex: 1 1 30%;
+      }
+    }
+
+    /* ログ用テーブル */
+    .log-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 8px;
+      font-size: 0.9rem;
+    }
+
+    .log-table th,
+    .log-table td {
+      border-bottom: 1px solid #e3e7ee;
+      padding: 4px 6px;
+      vertical-align: middle;
+    }
+
+    .log-table th {
+      text-align: left;
+      color: #555;
+      font-weight: 600;
+      background-color: #f7f9fc;
+    }
+
+    .log-table tbody tr:nth-child(odd) {
+      background-color: #fafbff;
+    }
+
+    .log-table input[type="date"],
+    .log-table input[type="text"] {
+      width: 100%;
+      font-size: 0.9rem;
+    }
+
+    .log-table .log-empty {
+      text-align: center;
+      color: #777;
+      font-size: 0.85rem;
+    }
+
+    /* 炎ピッカー */
+    .flame-picker {
+      display: inline-flex;
+      gap: 2px;
+      cursor: pointer;
+      user-select: none;
+      font-size: 1rem;
+    }
+
+    .flame {
+      opacity: 0.25;
+      transition: opacity 0.1s ease-out, transform 0.05s ease-out;
+    }
+
+    .flame.active {
+      opacity: 1;
+    }
+
+    .flame:hover {
+      transform: translateY(-1px);
+    }
+
+    .log-delete-btn {
+      border: none;
+      background: none;
+      color: #d9534f;
+      cursor: pointer;
+      padding: 2px 4px;
+      font-size: 0.8rem;
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>おろしトップページ</h1>
+    <nav>
+      <button class="nav-button active" data-target="homeSection">ホーム</button>
+      <button class="nav-button" data-target="taskSection">タスク &amp; メモ</button>
+      <button class="nav-button" data-target="studySection">勉強ログ</button>
+      <button class="nav-button" data-target="exerciseSection">運動ログ</button>
+    </nav>
+  </header>
+
+  <main>
+    <!-- ホーム -->
+    <section id="homeSection" class="active">
+      <div class="grid">
+        <!-- 時計 -->
+        <div class="card">
+          <h2>時計と日付 <span class="sub">Today</span></h2>
+          <div class="date-block" id="todayDate"></div>
+          <div class="weekday" id="todayWeekday"></div>
+          <div class="clock-wrapper">
+            <canvas id="analogClock" width="180" height="180" aria-label="時計"></canvas>
+            <div class="digital-time" id="digitalTime">--:--:--</div>
+          </div>
+        </div>
+
+        <!-- 今日の色（時計の右） -->
+        <div class="card">
+          <h2>今日の色 <span class="sub">Daily Color</span></h2>
+          <p class="hint">日付ごとに3色ランダムに決まります。</p>
+          <div class="today-colors" id="todayColors">
+            <!-- JSで3色が挿入されます -->
+          </div>
+          <p class="hint">カラーコードはコピーできます。</p>
+        </div>
+
+        <!-- 今日のタスク（右端） -->
+        <div class="card">
+          <h2>今日のタスク <span class="sub">Today&apos;s Tasks</span></h2>
+          <p class="hint">タスクの追加・編集は「タスク &amp; メモ」から。</p>
+          <ul id="todayTaskList"></ul>
+          <p id="todayTaskEmpty" class="empty-message">今日のタスクはまだありません。</p>
+        </div>
+      </div>
+
+      <!-- お役立ちリンク集 -->
+      <div class="card" style="margin-top: 14px;">
+        <h2>お役立ちリンク集 <span class="sub">Useful Links</span></h2>
+        <div class="link-grid">
+          <a href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer" class="link-item">
+            <div class="link-emoji" aria-hidden="true">🤖</div>
+            <div class="link-label">ChatGPT</div>
+          </a>
+          <a href="https://www.itpassportsiken.com/ipkakomon.php" target="_blank" rel="noopener noreferrer" class="link-item">
+            <div class="link-emoji" aria-hidden="true">📝</div>
+            <div class="link-label">ITパスポート過去問</div>
+          </a>
+          <a href="https://paiza.jp/works/mypage" target="_blank" rel="noopener noreferrer" class="link-item">
+            <div class="link-emoji" aria-hidden="true">💻</div>
+            <div class="link-label">paizaラーニング</div>
+          </a>
+          <a href="https://calendar.google.com/calendar/u/1/r" target="_blank" rel="noopener noreferrer" class="link-item">
+            <div class="link-emoji" aria-hidden="true">📅</div>
+            <div class="link-label">Googleカレンダー</div>
+          </a>
+          <a href="https://booth.pm/ja" target="_blank" rel="noopener noreferrer" class="link-item">
+            <div class="link-emoji" aria-hidden="true">🎨</div>
+            <div class="link-label">Booth</div>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- タスク & メモ -->
+    <section id="taskSection">
+      <div class="card">
+        <h2>タスク管理 <span class="sub">Tasks</span></h2>
+        <form id="taskForm" class="task-form">
+          <input type="text" id="taskText" placeholder="やることを入力…" autocomplete="off">
+          <input type="date" id="taskDate">
+          <button type="submit" class="btn-primary">追加</button>
+        </form>
+        <div id="taskMessage" class="message"></div>
+        <div class="task-list-full" id="taskList"></div>
+        <p class="hint">/ᐠ｡ꞈ｡ᐟ\</p>
+      </div>
+
+      <div class="card" style="margin-top: 16px;">
+        <h2>メモ <span class="sub">Notes</span></h2>
+        <textarea id="memoArea" class="memo-area" placeholder="コピペ保存用にでも"></textarea>
+        <div class="memo-footer">
+          <button id="saveMemoBtn" class="btn-secondary">保存</button>
+          <div class="memo-status" id="memoStatus"></div>
+        </div>
+        <p class="hint">/ᐠ｡ꞈ｡ᐟ\</p>
+      </div>
+    </section>
+
+    <!-- 勉強ログ -->
+    <section id="studySection">
+      <div class="card">
+        <h2>勉強ログ <span class="sub">Study Log</span></h2>
+        <p class="hint">上の行に入力して「追加」を押すと、新しいログが上から順に増えます。</p>
+        <table class="log-table">
+          <thead>
+            <tr>
+              <th style="width: 120px;">日付</th>
+              <th style="width: 90px;">🔥</th>
+              <th>勉強内容など</th>
+              <th style="width: 60px;">追加</th>
+            </tr>
+            <tr>
+              <td><input type="date" id="studyDate"></td>
+              <td>
+                <div class="flame-picker" id="studyFlamePicker" data-value="0"></div>
+              </td>
+              <td><input type="text" id="studyText" placeholder="ITパスポートの勉強をした など"></td>
+              <td><button type="button" class="btn-primary" id="studyAddBtn">追加</button></td>
+            </tr>
+          </thead>
+          <tbody id="studyLogBody">
+          </tbody>
+        </table>
+        <div id="studyLogMessage" class="message"></div>
+      </div>
+    </section>
+
+    <!-- 運動ログ -->
+    <section id="exerciseSection">
+      <div class="card">
+        <h2>運動ログ <span class="sub">Exercise Log</span></h2>
+        <p class="hint">上の行に入力して「追加」を押すと、新しいログが上から順に増えます。</p>
+        <table class="log-table">
+          <thead>
+            <tr>
+              <th style="width: 120px;">日付</th>
+              <th style="width: 90px;">🔥</th>
+              <th>運動内容など</th>
+              <th style="width: 60px;">追加</th>
+            </tr>
+            <tr>
+              <td><input type="date" id="exerciseDate"></td>
+              <td>
+                <div class="flame-picker" id="exerciseFlamePicker" data-value="0"></div>
+              </td>
+              <td><input type="text" id="exerciseText" placeholder="散歩 20分 / ストレッチ など"></td>
+              <td><button type="button" class="btn-primary" id="exerciseAddBtn">追加</button></td>
+            </tr>
+          </thead>
+          <tbody id="exerciseLogBody">
+          </tbody>
+        </table>
+        <div id="exerciseLogMessage" class="message"></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+  // ------- 共通ユーティリティ -------
+  function pad(num) {
+    return String(num).padStart(2, '0');
+  }
+
+  function formatDateKey(date) {
+    return date.getFullYear() + '-' + pad(date.getMonth() + 1) + '-' + pad(date.getDate());
+  }
+
+  // ------- ナビゲーション -------
+  (function setupNavigation() {
+    const buttons = document.querySelectorAll('.nav-button');
+    const sections = document.querySelectorAll('main section');
+
+    buttons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const targetId = btn.dataset.target;
+
+        buttons.forEach(b => b.classList.toggle('active', b === btn));
+        sections.forEach(sec => {
+          sec.classList.toggle('active', sec.id === targetId);
+        });
+      });
+    });
+  })();
+
+  // ------- 日付と曜日・デジタル時計 -------
+  function updateDateTime() {
+    const now = new Date();
+    const days = ['日', '月', '火', '水', '木', '金', '土'];
+
+    const dateEl = document.getElementById('todayDate');
+    const weekdayEl = document.getElementById('todayWeekday');
+    const digitalEl = document.getElementById('digitalTime');
+
+    if (!dateEl) return;
+
+    dateEl.textContent = now.getFullYear() + '年' +
+      (now.getMonth() + 1) + '月' +
+      now.getDate() + '日';
+    weekdayEl.textContent = '（' + days[now.getDay()] + '曜日）';
+
+    digitalEl.textContent =
+      pad(now.getHours()) + ':' +
+      pad(now.getMinutes()) + ':' +
+      pad(now.getSeconds());
+  }
+
+  updateDateTime();
+  setInterval(updateDateTime, 1000);
+
+  // ------- アナログ時計 -------
+  (function setupAnalogClock() {
+    const canvas = document.getElementById('analogClock');
+    if (!canvas || !canvas.getContext) return;
+    const ctx = canvas.getContext('2d');
+    const radius = canvas.width / 2;
+
+    function drawFace() {
+      ctx.beginPath();
+      ctx.arc(0, 0, radius - 4, 0, Math.PI * 2);
+      ctx.fillStyle = '#fdfefe';
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = '#c5def5';
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(0, 0, 3, 0, Math.PI * 2);
+      ctx.fillStyle = '#0050a8';
+      ctx.fill();
+    }
+
+    function drawMarks() {
+      for (let i = 0; i < 60; i++) {
+        const angle = (Math.PI * 2) * (i / 60);
+        const cos = Math.cos(angle);
+        const sin = Math.sin(angle);
+        const outer = radius - 6;
+        const inner = i % 5 === 0 ? outer - 8 : outer - 4;
+
+        ctx.beginPath();
+        ctx.moveTo(inner * cos, inner * sin);
+        ctx.lineTo(outer * cos, outer * sin);
+        ctx.strokeStyle = i % 5 === 0 ? '#0050a8' : '#c5def5';
+        ctx.lineWidth = i % 5 === 0 ? 2 : 1;
+        ctx.stroke();
+      }
+    }
+
+    function drawHand(angle, length, width, color) {
+      ctx.beginPath();
+      ctx.lineWidth = width;
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = color;
+      ctx.moveTo(0, 0);
+      ctx.lineTo(length * Math.cos(angle), length * Math.sin(angle));
+      ctx.stroke();
+    }
+
+    function drawClock() {
+      const now = new Date();
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.save();
+      ctx.translate(radius, radius);
+      ctx.rotate(-Math.PI / 2); // 12時を上に
+
+      drawFace();
+      drawMarks();
+
+      const sec = now.getSeconds();
+      const min = now.getMinutes();
+      const hr  = now.getHours() % 12;
+
+      const secAngle = (Math.PI * 2) * (sec / 60);
+      const minAngle = (Math.PI * 2) * ((min + sec / 60) / 60);
+      const hrAngle  = (Math.PI * 2) * ((hr + min / 60) / 12);
+
+      drawHand(hrAngle, radius * 0.5, 4, '#22303f');
+      drawHand(minAngle, radius * 0.7, 3, '#22303f');
+      drawHand(secAngle, radius * 0.8, 1.5, '#d9534f');
+
+      ctx.restore();
+    }
+
+    drawClock();
+    setInterval(drawClock, 1000);
+  })();
+
+  // ------- 今日の色（3色） -------
+  (function setupTodayColor() {
+    const container = document.getElementById('todayColors');
+    if (!container) return;
+
+    function generateRandomColor() {
+      const r = Math.floor(Math.random() * 256);
+      const g = Math.floor(Math.random() * 256);
+      const b = Math.floor(Math.random() * 256);
+      return '#' +
+        r.toString(16).padStart(2, '0') +
+        g.toString(16).padStart(2, '0') +
+        b.toString(16).padStart(2, '0');
+    }
+
+    const key = 'myDailyColors';
+    const todayKey = formatDateKey(new Date());
+    let stored;
+
+    try {
+      stored = JSON.parse(localStorage.getItem(key) || 'null');
+    } catch (e) {
+      stored = null;
+    }
+
+    let colors;
+    if (
+      stored &&
+      stored.date === todayKey &&
+      Array.isArray(stored.colors) &&
+      stored.colors.length === 3 &&
+      stored.colors.every(c => typeof c === 'string')
+    ) {
+      colors = stored.colors;
+    } else {
+      colors = [generateRandomColor(), generateRandomColor(), generateRandomColor()];
+      const saveObj = { date: todayKey, colors: colors };
+      try {
+        localStorage.setItem(key, JSON.stringify(saveObj));
+      } catch (e) {
+        // localStorageが使えない場合は何もしない
+      }
+    }
+
+    container.innerHTML = '';
+
+    colors.forEach((color, index) => {
+      const row = document.createElement('div');
+      row.className = 'today-color-row';
+
+      const swatch = document.createElement('div');
+      swatch.className = 'color-swatch';
+      swatch.style.backgroundColor = color;
+
+      const textWrap = document.createElement('div');
+
+      const codeDiv = document.createElement('div');
+      codeDiv.className = 'color-code';
+      codeDiv.textContent = color;
+
+      const labelDiv = document.createElement('div');
+      labelDiv.className = 'hint';
+      labelDiv.textContent = '色 ' + (index + 1);
+
+      textWrap.appendChild(codeDiv);
+      textWrap.appendChild(labelDiv);
+
+      row.appendChild(swatch);
+      row.appendChild(textWrap);
+      container.appendChild(row);
+    });
+  })();
+
+  // ------- タスク -------
+  const TASK_STORAGE_KEY = 'myTasksStorage';
+  let tasks = [];
+
+  function loadTasks() {
+    try {
+      const raw = localStorage.getItem(TASK_STORAGE_KEY);
+      tasks = raw ? JSON.parse(raw) : [];
+    } catch (e) {
+      tasks = [];
+    }
+  }
+
+  function saveTasks() {
+    try {
+      localStorage.setItem(TASK_STORAGE_KEY, JSON.stringify(tasks));
+    } catch (e) {
+      // 失敗しても続行
+    }
+  }
+
+  function renderTaskLists() {
+    renderAllTasks();
+    renderTodayTasks();
+  }
+
+  function renderAllTasks() {
+    const container = document.getElementById('taskList');
+    if (!container) return;
+    container.innerHTML = '';
+
+    if (!tasks.length) {
+      const p = document.createElement('p');
+      p.className = 'empty-message';
+      p.textContent = 'まだタスクがありません。';
+      container.appendChild(p);
+      return;
+    }
+
+    // 日付・作成順でソート（古い → 新しい）
+    const sorted = tasks.slice().sort((a, b) => {
+      if (a.date === b.date) return a.id - b.id;
+      return a.date < b.date ? -1 : 1;
+    });
+
+    const ul = document.createElement('ul');
+    sorted.forEach(task => {
+      const li = document.createElement('li');
+      li.className = 'task-item' + (task.completed ? ' completed' : '');
+
+      const checkbox = document.createElement('input');
+      checkbox.type = 'checkbox';
+      checkbox.checked = !!task.completed;
+      checkbox.addEventListener('change', () => {
+        task.completed = checkbox.checked;
+        saveTasks();
+        renderTaskLists();
+      });
+
+      const textSpan = document.createElement('span');
+      textSpan.className = 'text';
+      textSpan.textContent = task.text;
+
+      const metaSpan = document.createElement('span');
+      metaSpan.className = 'task-meta';
+      metaSpan.textContent = task.date || '';
+
+      const delButton = document.createElement('button');
+      delButton.className = 'task-delete-btn';
+      delButton.textContent = '削除';
+      delButton.addEventListener('click', () => {
+        tasks = tasks.filter(t => t.id !== task.id);
+        saveTasks();
+        renderTaskLists();
+      });
+
+      li.appendChild(checkbox);
+      li.appendChild(textSpan);
+      li.appendChild(metaSpan);
+      li.appendChild(delButton);
+      ul.appendChild(li);
+    });
+
+    container.appendChild(ul);
+  }
+
+  function renderTodayTasks() {
+    const todayList = document.getElementById('todayTaskList');
+    const emptyMsg = document.getElementById('todayTaskEmpty');
+    if (!todayList || !emptyMsg) return;
+    todayList.innerHTML = '';
+
+    const todayKey = formatDateKey(new Date());
+    const todays = tasks.filter(t => t.date === todayKey);
+
+    if (!todays.length) {
+      emptyMsg.style.display = 'block';
+      return;
+    }
+    emptyMsg.style.display = 'none';
+
+    todays.forEach(task => {
+      const li = document.createElement('li');
+      li.className = 'task-item' + (task.completed ? ' completed' : '');
+
+      const checkbox = document.createElement('input');
+      checkbox.type = 'checkbox';
+      checkbox.checked = !!task.completed;
+      checkbox.addEventListener('change', () => {
+        task.completed = checkbox.checked;
+        saveTasks();
+        renderTaskLists();
+      });
+
+      const textSpan = document.createElement('span');
+      textSpan.className = 'text';
+      textSpan.textContent = task.text;
+
+      li.appendChild(checkbox);
+      li.appendChild(textSpan);
+      todayList.appendChild(li);
+    });
+  }
+
+  function setupTaskForm() {
+    const form = document.getElementById('taskForm');
+    if (!form) return;
+    const textInput = document.getElementById('taskText');
+    const dateInput = document.getElementById('taskDate');
+    const messageEl = document.getElementById('taskMessage');
+
+    const todayKey = formatDateKey(new Date());
+    if (dateInput) dateInput.value = todayKey;
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const text = textInput.value.trim();
+      const date = dateInput.value || todayKey;
+
+      if (!text) {
+        messageEl.textContent = 'タスク内容を入力してください。';
+        return;
+      }
+      if (!date) {
+        messageEl.textContent = '日付が正しくありません。';
+        return;
+      }
+
+      const newTask = {
+        id: Date.now(),
+        text: text,
+        date: date,
+        completed: false
+      };
+      tasks.push(newTask);
+      saveTasks();
+      renderTaskLists();
+
+      textInput.value = '';
+      messageEl.textContent = '';
+    });
+  }
+
+  // ------- メモ -------
+  function setupMemo() {
+    const memoArea = document.getElementById('memoArea');
+    const saveBtn = document.getElementById('saveMemoBtn');
+    const statusEl = document.getElementById('memoStatus');
+    const MEMO_KEY = 'myMemoStorage';
+
+    if (!memoArea || !saveBtn || !statusEl) return;
+
+    try {
+      const saved = localStorage.getItem(MEMO_KEY);
+      if (typeof saved === 'string') {
+        memoArea.value = saved;
+      }
+    } catch (e) {
+      // 読み込み失敗は無視
+    }
+
+    saveBtn.addEventListener('click', () => {
+      try {
+        localStorage.setItem(MEMO_KEY, memoArea.value);
+        statusEl.textContent = '保存しました。';
+      } catch (e) {
+        statusEl.textContent = '保存に失敗しました…。';
+      }
+      setTimeout(() => {
+        statusEl.textContent = '';
+      }, 2000);
+    });
+  }
+
+  // ------- 炎ピッカー共通セットアップ -------
+  function updateFlameDisplay(picker, max) {
+    const value = Number(picker.dataset.value || '0');
+    const flames = picker.querySelectorAll('.flame');
+    flames.forEach(f => {
+      const v = Number(f.dataset.value);
+      f.classList.toggle('active', value > 0 && v <= value);
+    });
+  }
+
+  function createFlamePicker(pickerId) {
+    const picker = document.getElementById(pickerId);
+    if (!picker) return;
+    const max = 5;
+    picker.innerHTML = '';
+    for (let i = 1; i <= max; i++) {
+      const span = document.createElement('span');
+      span.textContent = '🔥';
+      span.className = 'flame';
+      span.dataset.value = String(i);
+      span.addEventListener('click', () => {
+        const current = Number(picker.dataset.value || '0');
+        const newVal = (current === i) ? 0 : i; // 同じ炎を押すと0に戻す
+        picker.dataset.value = String(newVal);
+        updateFlameDisplay(picker, max);
+      });
+      picker.appendChild(span);
+    }
+    picker.dataset.value = '0';
+    updateFlameDisplay(picker, max);
+  }
+
+  // ------- 勉強ログ -------
+  const STUDY_LOG_KEY = 'myStudyLogs';
+  let studyLogs = [];
+
+  function loadStudyLogs() {
+    try {
+      const raw = localStorage.getItem(STUDY_LOG_KEY);
+      studyLogs = raw ? JSON.parse(raw) : [];
+    } catch (e) {
+      studyLogs = [];
+    }
+  }
+
+  function saveStudyLogs() {
+    try {
+      localStorage.setItem(STUDY_LOG_KEY, JSON.stringify(studyLogs));
+    } catch (e) {}
+  }
+
+  function renderStudyLogs() {
+    const tbody = document.getElementById('studyLogBody');
+    if (!tbody) return;
+    tbody.innerHTML = '';
+
+    if (!studyLogs.length) {
+      const tr = document.createElement('tr');
+      const td = document.createElement('td');
+      td.colSpan = 4;
+      td.className = 'log-empty';
+      td.textContent = 'まだ勉強ログがありません。';
+      tr.appendChild(td);
+      tbody.appendChild(tr);
+      return;
+    }
+
+    // 新しい日付が上に来るようにソート（date降順・id降順）
+    const sorted = studyLogs.slice().sort((a, b) => {
+      if (a.date === b.date) return b.id - a.id;
+      return a.date > b.date ? -1 : 1;
+    });
+
+    sorted.forEach(log => {
+      const tr = document.createElement('tr');
+
+      const tdDate = document.createElement('td');
+      tdDate.textContent = log.date || '';
+      tr.appendChild(tdDate);
+
+      const tdFlame = document.createElement('td');
+      const flameSpan = document.createElement('span');
+      flameSpan.textContent = '🔥'.repeat(log.level || 0);
+      tdFlame.appendChild(flameSpan);
+      tr.appendChild(tdFlame);
+
+      const tdText = document.createElement('td');
+      tdText.textContent = log.text || '';
+      tr.appendChild(tdText);
+
+      const tdDel = document.createElement('td');
+      const delBtn = document.createElement('button');
+      delBtn.className = 'log-delete-btn';
+      delBtn.textContent = '削除';
+      delBtn.addEventListener('click', () => {
+        studyLogs = studyLogs.filter(l => l.id !== log.id);
+        saveStudyLogs();
+        renderStudyLogs();
+      });
+      tdDel.appendChild(delBtn);
+      tr.appendChild(tdDel);
+
+      tbody.appendChild(tr);
+    });
+  }
+
+  function setupStudyLog() {
+    const dateInput = document.getElementById('studyDate');
+    const textInput = document.getElementById('studyText');
+    const addBtn = document.getElementById('studyAddBtn');
+    const messageEl = document.getElementById('studyLogMessage');
+    const picker = document.getElementById('studyFlamePicker');
+
+    if (!dateInput || !textInput || !addBtn || !messageEl || !picker) return;
+
+    dateInput.value = formatDateKey(new Date());
+
+    addBtn.addEventListener('click', () => {
+      const date = dateInput.value || formatDateKey(new Date());
+      const text = textInput.value.trim();
+      const level = Number(picker.dataset.value || '0');
+
+      if (!text) {
+        messageEl.textContent = '勉強内容を入力してください。';
+        return;
+      }
+
+      const newLog = {
+        id: Date.now(),
+        date,
+        level,
+        text
+      };
+      studyLogs.push(newLog);
+      saveStudyLogs();
+      renderStudyLogs();
+
+      textInput.value = '';
+      picker.dataset.value = '0';
+      updateFlameDisplay(picker, 5);
+      messageEl.textContent = '';
+    });
+  }
+
+  // ------- 運動ログ -------
+  const EXERCISE_LOG_KEY = 'myExerciseLogs';
+  let exerciseLogs = [];
+
+  function loadExerciseLogs() {
+    try {
+      const raw = localStorage.getItem(EXERCISE_LOG_KEY);
+      exerciseLogs = raw ? JSON.parse(raw) : [];
+    } catch (e) {
+      exerciseLogs = [];
+    }
+  }
+
+  function saveExerciseLogs() {
+    try {
+      localStorage.setItem(EXERCISE_LOG_KEY, JSON.stringify(exerciseLogs));
+    } catch (e) {}
+  }
+
+  function renderExerciseLogs() {
+    const tbody = document.getElementById('exerciseLogBody');
+    if (!tbody) return;
+    tbody.innerHTML = '';
+
+    if (!exerciseLogs.length) {
+      const tr = document.createElement('tr');
+      const td = document.createElement('td');
+      td.colSpan = 4;
+      td.className = 'log-empty';
+      td.textContent = 'まだ運動ログがありません。';
+      tr.appendChild(td);
+      tbody.appendChild(tr);
+      return;
+    }
+
+    const sorted = exerciseLogs.slice().sort((a, b) => {
+      if (a.date === b.date) return b.id - a.id;
+      return a.date > b.date ? -1 : 1;
+    });
+
+    sorted.forEach(log => {
+      const tr = document.createElement('tr');
+
+      const tdDate = document.createElement('td');
+      tdDate.textContent = log.date || '';
+      tr.appendChild(tdDate);
+
+      const tdFlame = document.createElement('td');
+      const flameSpan = document.createElement('span');
+      flameSpan.textContent = '🔥'.repeat(log.level || 0);
+      tdFlame.appendChild(flameSpan);
+      tr.appendChild(tdFlame);
+
+      const tdText = document.createElement('td');
+      tdText.textContent = log.text || '';
+      tr.appendChild(tdText);
+
+      const tdDel = document.createElement('td');
+      const delBtn = document.createElement('button');
+      delBtn.className = 'log-delete-btn';
+      delBtn.textContent = '削除';
+      delBtn.addEventListener('click', () => {
+        exerciseLogs = exerciseLogs.filter(l => l.id !== log.id);
+        saveExerciseLogs();
+        renderExerciseLogs();
+      });
+      tdDel.appendChild(delBtn);
+      tr.appendChild(tdDel);
+
+      tbody.appendChild(tr);
+    });
+  }
+
+  function setupExerciseLog() {
+    const dateInput = document.getElementById('exerciseDate');
+    const textInput = document.getElementById('exerciseText');
+    const addBtn = document.getElementById('exerciseAddBtn');
+    const messageEl = document.getElementById('exerciseLogMessage');
+    const picker = document.getElementById('exerciseFlamePicker');
+
+    if (!dateInput || !textInput || !addBtn || !messageEl || !picker) return;
+
+    dateInput.value = formatDateKey(new Date());
+
+    addBtn.addEventListener('click', () => {
+      const date = dateInput.value || formatDateKey(new Date());
+      const text = textInput.value.trim();
+      const level = Number(picker.dataset.value || '0');
+
+      if (!text) {
+        messageEl.textContent = '運動内容を入力してください。';
+        return;
+      }
+
+      const newLog = {
+        id: Date.now(),
+        date,
+        level,
+        text
+      };
+      exerciseLogs.push(newLog);
+      saveExerciseLogs();
+      renderExerciseLogs();
+
+      textInput.value = '';
+      picker.dataset.value = '0';
+      updateFlameDisplay(picker, 5);
+      messageEl.textContent = '';
+    });
+  }
+
+  // ------- 初期化 -------
+  loadTasks();
+  renderTaskLists();
+  setupTaskForm();
+  setupMemo();
+
+  createFlamePicker('studyFlamePicker');
+  createFlamePicker('exerciseFlamePicker');
+
+  loadStudyLogs();
+  renderStudyLogs();
+  setupStudyLog();
+
+  loadExerciseLogs();
+  renderExerciseLogs();
+  setupExerciseLog();
+</script>
+</body>
+</html>
